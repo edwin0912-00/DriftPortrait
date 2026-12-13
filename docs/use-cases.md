@@ -40,7 +40,7 @@ Record short canvas loops or stills for music releases, zine headers, newsletter
 - **Reproducible preset:** `index.html?sample=0&edge=soft&palette=amber&mode=2`
 - **Motion reference:** [wave.gif](wave.gif) · **Palette reference:** [amber.jpg](amber.jpg)
 - **Why this setup works:**
-  - `mode=2` (`wave`) creates coherent directional ripple motion suited to seamless short loops.
+  - `mode=2` (`wave`) creates coherent directional ripple motion for short captures.
   - `edge=soft` preserves facial structure while keeping perimeter falloff smooth.
   - `palette=amber` adds warm tonal contrast reminiscent of tungsten studio lighting.
 
@@ -48,12 +48,12 @@ Record short canvas loops or stills for music releases, zine headers, newsletter
 
 ### 3. Interactive Portrait Inspection & Bio Reveals
 
-Pair a portrait with cursor-driven focus for studio team rosters, creative credits, or interactive exhibition kiosks.
+Pair a portrait with a depth-of-field reveal for studio team rosters, creative credits, or interactive exhibition kiosks.
 
 - **Reproducible preset:** `index.html?sample=1&edge=medium&palette=iris&mode=3`
 - **Motion reference:** [focus.gif](focus.gif) · **Palette reference:** [iris.jpg](iris.jpg)
 - **Why this setup works:**
-  - `mode=3` (`focus`) tightens particle convergence so details resolve cleanly on demand.
+  - `mode=3` (`focus`) moves from soft shapes into sharper detail.
   - `edge=medium` emphasizes crisp silhouette and feature lines.
   - `palette=iris` adds cool chromatic separation across depth and highlight transitions.
 
@@ -77,7 +77,7 @@ Explore dramatic silhouette breakup and falling particle dynamics for poster con
 
 - **Reproducible preset:** `index.html?sample=0&edge=medium&palette=silver&mode=0`
 - **Why this setup works:**
-  - `mode=0` (`gravity`) introduces downward pull and dispersion for high-energy transitions.
+  - `mode=0` (`gravity`) introduces scattered starting positions and convergence for high-energy transitions.
   - `edge=medium` keeps the initial portrait contour graphic and readable before breakup.
 
 ---

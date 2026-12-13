@@ -1,113 +1,95 @@
 <div align="center">
-  <img src="docs/mark.svg" alt="Drift Portrait mark" width="48" height="48" />
-  <h1>Drift Portrait</h1>
-  <p>
-    Browser portrait particle renderer built on <strong>WebGL2</strong> with optional <strong>WebGPU</strong>.<br />
-    Static app · No runtime dependencies · Local images stay in your browser and are never uploaded.
-  </p>
+
+<img src="docs/mark.svg" alt="" width="88" height="88">
+
+# Drift Portrait
+
+**Pull a portrait apart with your finger. Let go and watch it settle.**
+
+A browser instrument for portraits, motion and sound by [Edwin Novak](https://github.com/edwin0912-00).
+
+![Rendering](https://img.shields.io/badge/Rendering-WebGL2%20%2B%20WebGPU-253b51?style=flat-square)
+![Audio](https://img.shields.io/badge/Audio-Web%20Audio-35584c?style=flat-square)
+![Runtime](https://img.shields.io/badge/Runtime-Zero%20dependencies-41414b?style=flat-square)
+
+[Run it](#run-it) · [Particle motion](#particle-motion) · [Sound](#sound) · [Measurements](#measurements) · [Six studies](docs/use-cases.md)
+
 </div>
 
 <table>
-  <tr>
-    <td align="center" width="33%">
-      <img src="docs/dust.gif" alt="Drift Portrait — Dust mode" width="100%" /><br />
-      <strong>Dust</strong><br />
-      <code>?sample=0&amp;edge=deep&amp;palette=silver&amp;mode=1</code>
-    </td>
-    <td align="center" width="33%">
-      <img src="docs/wave.gif" alt="Drift Portrait — Wave mode" width="100%" /><br />
-      <strong>Wave</strong><br />
-      <code>?sample=0&amp;edge=soft&amp;palette=amber&amp;mode=2</code>
-    </td>
-    <td align="center" width="33%">
-      <img src="docs/focus.gif" alt="Drift Portrait — Focus mode" width="100%" /><br />
-      <strong>Focus</strong><br />
-      <code>?sample=1&amp;edge=medium&amp;palette=iris&amp;mode=3</code>
-    </td>
-  </tr>
+<tr>
+<td width="33%" align="center"><img src="docs/assembly.gif" width="100%" alt="Amber points drift into Vermeer's portrait"><br><b>Assemble</b><br><sub>Dust settles into a face.</sub></td>
+<td width="34%" align="center"><img src="docs/contact.gif" width="100%" alt="Points follow a simulated drag across the cheek and spring back"><br><b>Touch</b><br><sub>Drag, release, watch the light fade.</sub></td>
+<td width="33%" align="center"><img src="docs/tilt.gif" width="100%" alt="A simulated phone tilt moves the viewpoint around a portrait by Dorothea Lange"><br><b>Orbit</b><br><sub>The camera moves around a fixed subject.</sub></td>
+</tr>
 </table>
 
-Press and drag through the face to pull nearby points into orbit. A touch lights nearby particles, then the glow travels through connected cells and fades. Particles travel past the camera on a separate depth path. Use **Music** to select a local audio file. Bass affects the motion and launches soft waves. The portable checkout ships without an audio file.
+## Run it
 
-## Quick Start
-
-Serve the directory locally with Python's built-in static server:
+Serve the checkout with any static server. With Python 3 installed, run the following command from the project directory.
 
 ```sh
-python3 -m http.server 8000
+python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open `http://localhost:8000/index.html` in a WebGL2-capable browser (WebGPU is used optionally when supported). You can also open any local portrait image from disk directly inside the page—files are processed locally in browser memory and never uploaded.
+Open [the demo](http://127.0.0.1:8000/). Choose **Pearl** or **Mother**, or use **Open image** to try a portrait from your device. The browser decodes local images in memory. There is no upload endpoint.
 
-## Palettes
+- Hold and drag to pull nearby points toward your finger. Release to let them drift back.
+- On a phone, use HTTPS. Tap the portrait and grant motion access if prompted. Double tap to recenter.
+- Round swatches switch palettes. Two square controls edit the particle and glow colors independently.
+- **R** replays the entrance. **Escape** hides or restores the interface.
 
-<table>
-  <tr>
-    <td align="center" width="33%">
-      <img src="docs/silver.jpg" alt="Silver palette" width="100%" /><br />
-      <strong>Silver</strong> (<code>palette=silver</code>)
-    </td>
-    <td align="center" width="33%">
-      <img src="docs/amber.jpg" alt="Amber palette" width="100%" /><br />
-      <strong>Amber</strong> (<code>palette=amber</code>)
-    </td>
-    <td align="center" width="33%">
-      <img src="docs/iris.jpg" alt="Iris palette" width="100%" /><br />
-      <strong>Iris</strong> (<code>palette=iris</code>)
-    </td>
-  </tr>
-</table>
+## Particle motion
 
-## Reproducible URL Settings
+[The sampler](particles.js) reads a 256 × 256 luminance grid. A distance field and a Gaussian mask soften the crop. Seeded offsets distribute points in depth on a shallow curved surface. A single photo supplies color and shape cues, so the view is best from the front.
 
-Configure the initial view directly through the query string:
+| Interaction | How it works |
+| --- | --- |
+| [Drag and release](motion.js) | Each point keeps velocity and displacement. A damped spring pulls it home after release. |
+| [Contact light](resonance.js) | An impulse travels through occupied cells of a 3D grid at a fixed 120 Hz simulation step. Empty gaps interrupt the wave. |
+| [Phone tilt](orbit.js) | Relative orientation drives a smoothed orbit up to ±25° horizontally and ±15° vertically. |
+| [Camera pass](gl.js) | A separate stream of particles moves toward the lens and past its near plane. |
+| [WebGPU](gpu.js) | A compute pass updates particle state before instanced drawing. Both renderers use the same gesture model. |
 
-```text
-http://localhost:8000/index.html?sample=0&edge=deep&palette=silver&mode=1
+### Reproduce a look
+
+Append a query string to the demo URL. Use `&clean` to capture a frame without controls.
+
+<table><tr>
+<td width="33%"><img src="docs/silver.jpg" width="100%" alt="Silver portrait"><br><code>?sample=0&amp;edge=deep&amp;palette=silver&amp;mode=1</code></td>
+<td width="33%"><img src="docs/amber.jpg" width="100%" alt="Amber portrait"><br><code>?sample=0&amp;edge=soft&amp;palette=amber&amp;mode=2</code></td>
+<td width="33%"><img src="docs/iris.jpg" width="100%" alt="Violet portrait"><br><code>?sample=1&amp;edge=medium&amp;palette=iris&amp;mode=3</code></td>
+</tr></table>
+
+## Sound
+
+Choose **Music** to play a local track. Bass changes the motion and can trigger light. For an interactive arrangement, supply seven stereo FLAC loops of exactly 24 seconds each under `parts/` and open [the multitrack view](http://127.0.0.1:8000/?parts=1). The public checkout contains the [mixer](loop.js) and no private recordings.
+
+| Files | What you hear |
+| --- | --- |
+| `bed.flac`, `space.flac`, `pulse.flac`, `bowl.flac` | The underlying arrangement and room sound |
+| `turn.flac` | A counterline whose level and stereo position follow movement |
+| `touch.flac` | A rhythmic part with a pitched attack when you touch the image |
+| `tail.flac` | A return that swells with a wave and fades after release |
+
+All seven sources start at the same Web Audio timestamp. Gestures change gains and stereo position without restarting the loops.
+
+## Measurements
+
+One five-second browser run per renderer on an Apple M4 Pro, Chromium 145, 960 × 660 at 1×. The table measures animation frame callbacks on the Pearl preset. The two presets use different point budgets, so the results describe each preset's performance.
+
+| Renderer | Candidate samples before masking | Mean FPS | 95th percentile frame interval |
+| --- | ---: | ---: | ---: |
+| WebGL2 | 220,000 | 120.0 | 10.1 ms |
+| WebGPU | 500,000 | 110.8 | 16.5 ms |
+
+The GIFs use browser-rendered frames with scripted gestures and simulated device orientation. Physical phone performance varies. Run the numerical checks with Node.js 22.16 or later.
+
+```sh
+npm test
 ```
 
-| Parameter | Options | Description |
-| :--- | :--- | :--- |
-| `sample` | `0`, `1` | Built-in demo portrait (see [CREDITS.md](CREDITS.md)) |
-| `edge` | `soft`, `medium`, `deep` | Portrait edge extraction and falloff |
-| `palette` | `silver`, `ice`, `amber`, `iris`, `jade`, `ember` | Particle color palette |
-| `mode` | `0` (`gravity`), `1` (`dust`), `2` (`wave`), `3` (`focus`), `4` (`light`) | Motion and shading mode |
-
-## Use Cases
-
-- **Portfolio & intro backdrops:** `?sample=0&edge=deep&palette=silver&mode=1` for subtle ambient drift behind headings.
-- **Editorial loops & cover teasers:** `?sample=0&edge=soft&palette=amber&mode=2` for warm directional wave captures.
-- **Interactive bio & focus reveals:** `?sample=1&edge=medium&palette=iris&mode=3` for sharp feature convergence.
-- **Lighting & kinetic studies:** `?sample=1&edge=medium&palette=amber&mode=4` (`light`) or `?sample=0&edge=medium&palette=silver&mode=0` (`gravity`).
-- **Offline private portrait previews:** Load local photos straight into `index.html` with zero uploads and zero runtime dependencies.
-
-See [docs/use-cases.md](docs/use-cases.md) for full scenarios, portrait selection tips, and reproducible presets.
-
-## Demo Portraits
-
-Source details and credits for the bundled demo portraits (`sample=0` and `sample=1`) are listed in [CREDITS.md](CREDITS.md).
-
-## Rendering details
-
-The demo places luminance samples on a shallow curved surface. It does not infer a 3D scan. The image is cropped to a centered 3:4 window, so keep the face near the center. For the built-in images the framing is set in [demo.js](demo.js).
-
-[particles.js](particles.js) measures distance to the source boundary. Each depth preset combines feathering, a separable Gaussian mask and seeded 3D scatter. Edge thinning is limited to 3–9% within the visible transition. The random seed stays fixed during animation. Particle budgets are measured before masking.
-
-Select WebGPU on a compatible browser over HTTPS or localhost. Press Escape to hide or restore the controls. Add `&clean` to a preset URL for an unobstructed capture. To check the masks with Node.js 22.16 or later, run `node test.mjs`.
-
-The six round swatches change the palette while the scene keeps playing. Two square color inputs set the base and the local glow. The URL keeps these choices as six-digit RGB values (`base`, `cold`). Press R to replay. Demo surface depth is synthesized from the photo coordinates. Near-camera particles follow separate paths across the camera plane.
-
-## Motion controls
-
-Tap the canvas on a phone and allow motion access if requested. Your starting orientation defines the neutral camera. The orbit is limited to ±25° horizontally and ±15° vertically. Double tap to recenter. Add `gyro=off` to the query string to skip sensor activation. Use HTTPS or localhost. Mouse and touch attraction remain available without motion access.
-
-## Interactive audio
-
-The demo accepts a single local music file. For an interactive arrangement, add a local parts/ directory with seven 24-second stereo FLAC loops named bed, space, pulse, bowl, turn, touch and tail. Open index.html?parts=1 to use them. The playback clock starts all parts together. Tilt changes the counterline and room, contact opens the rhythm, and the same wave events that drive the particles feed a decaying return. The portable checkout excludes the private audio assets.
-
-## Local illumination
-
-A single contact seeds a damped wave in an occupied 3D grid. Each cell exchanges energy with up to six neighbors. The default particle and glow colors are #82a6cf and #a1d6ff from PartyCLIs V7. The input and release still control the interactive sound.
+[Image sources](CREDITS.md) · [Studio projects](https://github.com/edwin0912-00/studio-projects)
 
 ## Authorship and rights
 

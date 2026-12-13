@@ -1,1 +1,8 @@
-{"name":"drift-portrait","private":true,"type":"module","scripts":{"test":"node test.mjs"}}
+{
+  "name": "drift-portrait",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node test.mjs && node orbit.test.mjs && node resonance-test.mjs"
+  }
+}
