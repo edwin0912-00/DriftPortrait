@@ -1,5 +1,5 @@
 import {dynamics} from './motion.js'
-export function createGL(canvas,points,count,rig){
+export function createGL(canvas,points,count){
  const g=canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:true})
  if(!g)throw Error('WebGL2 недоступний')
  const update=dynamics(points)
@@ -37,11 +37,9 @@ export function createGL(canvas,points,count,rig){
  if(mode==3.)q.xy*=1.+u*.34;
  q.xy+=.006*vec2(sin(phase+r.x*3.),cos(phase+r.y*3.));
  q+=flow.xyz;
- bool eye=flow.w<=-2.;
- float lum=eye?(-2.-flow.w):face.w;
- float wave=eye?0.:abs(flow.w);
- bool flash=!eye&&flow.w<0.;
- if(eye)dust=0.;
+ float lum=face.w;
+ float wave=abs(flow.w);
+ bool flash=flow.w<0.;
  float travel=fract(hash(id*.413)+t*(.135+.09*hash(id*1.4)));
  float camera=2.65-.52*exp(-pow(abs(p-.43)*4.,2.))+.07*sin(t*.52);
  if(dust>.5){
@@ -76,7 +74,6 @@ export function createGL(canvas,points,count,rig){
  light=(.025+pow(max(0.,lum),1.8))*shade*(1.+r.z*.86)*pow(radius/gl_PointSize,2.)*
  (smoothstep(.0,.18,p)*(.18+.82*k)+sweep*(mode==4.?1.4:.38)*smoothstep(0.,.2,p));
  light*=(1.03+wave*1.65+sparkle*6.)/(1.+dot(flow.xy,flow.xy)*44.+flow.z*3.);
- if(eye)light=lum*lum*1.35;
  if(flash)light+=.72;
  if(sparkle>.28||flash)gl_PointSize*=1.+sparkle*3.+(flash?.52:0.);
  if(dust>.5)light=(.035+.16*face.w)*smoothstep(.0,.13,p)*show*(.65+.65*nearLight);
@@ -102,7 +99,7 @@ export function createGL(canvas,points,count,rig){
   const w=canvas.width,h=canvas.height,s=Math.min(w*1.41,h*1.19),size=Math.max(1.65,Math.min(5.6,s*.70/Math.sqrt(count)))
   const {data,x,y}=update(t,touch,bass,beat,w/s,h/s,view,p)
   g.uniform3f(cameraUniform,view?.yaw||0,view?.pitch||0,view?.mix||0)
-  g.bufferSubData(g.ARRAY_BUFFER,0,rig?rig(data,t,view):data)
+  g.bufferSubData(g.ARRAY_BUFFER,0,data)
   g.viewport(0,0,w,h);g.clear(g.COLOR_BUFFER_BIT)
   g.uniform4f(clock,t,p,mode,+optical);g.uniform4f(screen,w,h,s,size);g.uniform4f(mouse,x,y,bass,glint)
   g.uniform1f(gain,Math.min(4.3,2.3*s*s/count/size/size))

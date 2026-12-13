@@ -83,9 +83,9 @@ export function dynamics(points){
   const force=down?1:touch.hover?.32:0
   const release=pressed&&!down
   if(press||(release&&t-lastPulse>.38)||(down&&t-lastPulse>1.45)){
-   waves.unshift({x:tx,y:ty,time:t,power:release?.64:1});lastPulse=t
+   waves.unshift({x:tx,y:ty,time:t,power:release?.64:1});lastPulse=t;touch.onWave?.(waves[0].power)
   }else if(!down&&t-lastPulse>2.9&&(beat||t-lastPulse>4.6)){
-   waves.unshift({x:.26*Math.sin(t*.8),y:.27*Math.cos(t*.55),time:t,power:beat?.32:.21});lastPulse=t
+   waves.unshift({x:.26*Math.sin(t*.8),y:.27*Math.cos(t*.55),time:t,power:beat?.32:.21});lastPulse=t;touch.onWave?.(waves[0].power)
   }
   pressed=down
   waves.length=Math.min(4,waves.length)

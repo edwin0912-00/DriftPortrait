@@ -1,3 +1,4 @@
+import {loop} from './loop.js'
 import {orbit} from './orbit.js'
 import {chooser} from './colors.js'
 import {contact,soundtrack} from './motion.js'
@@ -24,10 +25,17 @@ function resize(){
 resize()
 addEventListener('resize',resize)
 const cameraView=orbit(canvas,params)
-const music=soundtrack(document.querySelector('meta[name=ambient]')?.content)
-const touch=contact(canvas,music.start)
-document.querySelector('#track').onchange=e=>{if(e.target.files[0])music.load(e.target.files[0])}
-music.start()
+let live=params.get('parts')==='1'||!!document.querySelector('meta[name=ambient]')
+let music=live?loop():soundtrack()
+const touch=contact(canvas,()=>music.start())
+touch.onWave=power=>music.wave?.(power)
+document.querySelector('#track').onchange=e=>{
+ const file=e.target.files[0]
+ if(!file)return
+ if(live){music.close();music=soundtrack();live=false}
+ music.load(file)
+}
+if(live)music.start()
 async function readPortrait(sample){
  const img=new Image()
  img.src=sample==='local'?local:sample==='1'?'samples/mother.jpg':'samples/pearl.jpg'
@@ -70,7 +78,9 @@ async function build(){
   function paint(now){
    if(next.width!==canvas.width||next.height!==canvas.height){next.width=canvas.width;next.height=canvas.height}
    const t=Math.max(0,(now-started)/1000)
-   draw({view:cameraView(now),t,p:Math.min(1,t/4.8),mode:+values.mode,optical:true,touch,...music.sample(t)})
+   const view=cameraView(now)
+   music.move?.(view,touch)
+   draw({view,t,p:Math.min(1,t/4.8),mode:+values.mode,optical:true,touch,...music.sample(t)})
    post(next,{t,colors,blur:0,grain:0})
    frame=requestAnimationFrame(paint)
   }
@@ -79,7 +89,9 @@ async function build(){
 }
 form.onchange=build
 function replay(){
- music.audio.currentTime=0;music.start();build()
+ if(live)music.restart()
+ else if(music.audio.src){music.audio.currentTime=0;music.start()}
+ build()
 }
 form.onsubmit=e=>{e.preventDefault();replay()}
 document.querySelector('input[accept="image/*"]').onchange=e=>{

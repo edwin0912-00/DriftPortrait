@@ -100,3 +100,7 @@ The six round swatches change the palette while the scene keeps playing. Three s
 ## Motion controls
 
 Tap the canvas on a phone and allow motion access if requested. Your starting orientation defines the neutral camera. The orbit is limited to ±25° horizontally and ±15° vertically. Double tap to recenter. Add `gyro=off` to the query string to skip sensor activation. Use HTTPS or localhost. Mouse and touch attraction remain available without motion access.
+
+## Interactive audio
+
+The demo accepts a single local music file. For an interactive arrangement, add a local parts/ directory with seven 24-second stereo FLAC loops named bed, space, pulse, bowl, turn, touch and tail. Open index.html?parts=1 to use them. The playback clock starts all parts together. Tilt changes the counterline and room, contact opens the rhythm, and the same wave events that drive the particles feed a decaying return. The portable checkout excludes the private audio assets.

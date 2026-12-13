@@ -158,12 +158,11 @@ fn vertex(
   let particle = particles[instanceIndex];
   let motion=flow[instanceIndex];
   var pos=particle.position.xyz+motion.xyz;
-  let eye=motion.w<=-2.;
-  let flash=motion.w<0. && !eye;
-  let wave=select(abs(motion.w),0.,eye);
+  let flash=motion.w<0.;
+  let wave=abs(motion.w);
   let id=f32(instanceIndex);
   let seed=fract(sin(id*12.971)*43758.54);
-  let dust=!eye && instanceIndex%max(3u,params.count/510u)==0u;
+  let dust= instanceIndex%max(3u,params.count/510u)==0u;
   let travel=fract(seed+params.time*(.135+.09*fract(id*.312)));
   let camera=2.65-.52*exp(-pow(abs(params.progress-.43)*4.,2.))+.07*sin(params.time*.52);
   if(dust){
@@ -180,7 +179,7 @@ fn vertex(
   let depth=camera-pos.z;
   let lens=camera/max(.025,depth);
   let original = source[instanceIndex % params.sourceCount];
-  let lum = select(clamp(original.w, 0.0, 1.0),-2.-motion.w,eye);
+  let lum = clamp(original.w, 0.0, 1.0);
   let depthScale = clamp(lens,.52,17.)*(1.+wave*.47)*(.85+seed*.5);
   let radius = (0.50 + lum * 0.72 + params.bass * 0.12) * depthScale;
   let pixel = pos.xy * lens * params.scale + params.resolution * 0.5;
@@ -210,7 +209,6 @@ fn vertex(
   let pulse=select(vec3f(1.7,.26,.025),vec3f(.04,.69,1.8),flash);
   let hue=mix(vec3f(.73,.88,1.),pulse,clamp(wave*2.7+sparkle,0.,1.));
   output.color=hue*light*smoothstep(0.,.22,params.progress)*select(1.,wipe,params.mode>3.5)*(1.+wave*1.6+sparkle*6.)/(1.+dot(motion.xy,motion.xy)*48.+motion.z*3.);
-  if(eye){output.color=vec3f(.73,.88,1.)*lum*1.8;}
   if(flash){output.color+=pulse;}
   if(dust){output.color *= smoothstep(.025,.30,depth)*smoothstep(0.,.09,travel)*.53;}
   if(depth<=.025){output.clipPosition=vec4f(3.,3.,0.,1.);}
@@ -241,7 +239,7 @@ fn fragment(input: VertexOutput) -> @location(0) vec4<f32> {
  * Creates a GPU-resident particle portrait renderer. The simulation and draw are
  * both submitted asynchronously by WebGPU, so draw() itself stays synchronous.
  */
-export async function createGPU(canvas, points, count, rig) {
+export async function createGPU(canvas, points, count) {
   if (!globalThis.navigator?.gpu) {
     throw new Error("WebGPU is not available in this browser.");
   }
@@ -371,7 +369,7 @@ export async function createGPU(canvas, points, count, rig) {
       floats[15]=view?.pitch||0;
       floats[16]=view?.mix||0;
       floats[17]=glint;
-      device.queue.writeBuffer(motionBuffer,0,rig?rig(data,t,view):data);
+      device.queue.writeBuffer(motionBuffer,0,data);
       floats[8] = Math.max(-1, Math.min(1, Number.isFinite(x) ? x : 0));
       floats[9] = Math.max(-1, Math.min(1, Number.isFinite(y) ? y : 0));
       floats[10] = dt;
