@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drift Portrait</title><link rel="icon" href="docs/mark.svg">
+<style>
+*{box-sizing:border-box}body{margin:0;color:#edece6;background:#020204;font:14px system-ui}canvas{position:fixed;inset:0;width:100%;height:100%}header,form{position:fixed;display:flex;align-items:center;gap:14px;left:4vw;right:4vw}header{top:4vh;justify-content:space-between}h1{font:italic 32px Georgia;margin:0}form{bottom:4vh;justify-content:center;flex-wrap:wrap}label{color:#aaa;font-size:11px;display:grid;gap:6px}button,select,.file{appearance:none;display:block;font:14px system-ui;border:1px solid #474747;border-radius:4px;padding:10px 14px;background:#101012de;color:white;cursor:pointer}button{align-self:end;color:black;background:#eee}input{position:absolute;opacity:0;width:1px}label:focus-within{outline:2px solid #bbf}output{position:fixed;top:15vh;left:5vw;max-width:90vw}.clean header,.clean form{display:none}
+@media(max-width:720px){form{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}select,button,.file{padding:9px 5px;font-size:12px;width:100%}h1{font-size:23px}.file{width:auto}canvas{height:72%;top:5%}}
+.clean canvas{height:100%;top:0}</style>
+<canvas></canvas><header><h1>Drift Portrait</h1><label class="file">Open image ↗<input type="file" accept="image/*"></label></header>
+<form>
+<label>Portrait<select id="sample"><option value="0">Pearl</option><option value="1">Mother</option></select></label>
+<label>Edges<select id="edge"><option value="mist">Mist</option><option value="feather">Feather</option><option value="thin">Thin</option><option value="gaussian">Gaussian</option></select></label>
+<label>Color<select id="palette"><option>silver</option><option>amber</option><option>iris</option></select></label>
+<label>Motion<select id="mode"><option value="1">Dust</option><option value="0">Gravity</option><option value="2">Wave</option><option value="3">Focus</option><option value="4">Light</option></select></label>
+<label>Renderer<select id="engine"><option>WebGL2</option><option>WebGPU</option></select></label><button>Replay ↻</button>
+</form><output></output>
+<script type="module" src="demo.js"></script></html>
