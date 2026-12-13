@@ -39,7 +39,7 @@ export function createGL(canvas,points,count){
  q+=flow.xyz;
  float lum=face.w;
  float wave=abs(flow.w);
- bool flash=flow.w<0.;
+
  float travel=fract(hash(id*.413)+t*(.135+.09*hash(id*1.4)));
  float camera=2.65-.52*exp(-pow(abs(p-.43)*4.,2.))+.07*sin(t*.52);
  if(dust>.5){
@@ -61,8 +61,7 @@ export function createGL(canvas,points,count){
  q.xy*=lens;
  float shimmer=pow(max(0.,sin(id*131.19+t*5.2)),18.);
  float sparkle=step(.94,hash(id*.729))*shimmer*min(1.,wave*4.+mouse.w*.46);
- vec3 pulse=flash?vec3(.04,.69,1.8):vec3(1.7,.26,.025);
- tint=mix(vec3(.73,.88,1.),pulse,clamp(wave*2.7+sparkle,0.,1.));
+ tint=mix(vec3(.73,.88,1.),vec3(.31,.74,1.),min(1.,wave*2.));
  if(dust>.5)tint=vec3(.69,.85,1.);
  float defocus=clock.w*(smoothstep(.15,.7,abs(q.z-.12))*1.6+u*2.)+(mode==3.?u*9.:0.);
  float radius=screen.w*(.76+hash(id*.191)*.53)*(1.+.51*wave+.15*mouse.z)*clamp(lens,.52,15.);
@@ -73,9 +72,9 @@ export function createGL(canvas,points,count){
  float shade=.68-.36*q.x+.22*q.z;
  light=(.025+pow(max(0.,lum),1.8))*shade*(1.+r.z*.86)*pow(radius/gl_PointSize,2.)*
  (smoothstep(.0,.18,p)*(.18+.82*k)+sweep*(mode==4.?1.4:.38)*smoothstep(0.,.2,p));
- light*=(1.03+wave*1.65+sparkle*6.)/(1.+dot(flow.xy,flow.xy)*44.+flow.z*3.);
- if(flash)light+=.72;
- if(sparkle>.28||flash)gl_PointSize*=1.+sparkle*3.+(flash?.52:0.);
+ light*=(1.03+wave*.85+sparkle*1.6)/(1.+dot(flow.xy,flow.xy)*44.+flow.z*3.);
+
+ if(sparkle>.28)gl_PointSize*=1.+sparkle*.6;
  if(dust>.5)light=(.035+.16*face.w)*smoothstep(.0,.13,p)*show*(.65+.65*nearLight);
  }`)
  shader(g.FRAGMENT_SHADER,`

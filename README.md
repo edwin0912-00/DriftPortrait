@@ -27,7 +27,7 @@
   </tr>
 </table>
 
-Press and drag through the face to pull nearby points into orbit. Release to send a colored wave through the cloud. Particles travel past the camera on a separate depth path. Use **Music** to select a local audio file. Bass affects the motion and launches soft waves. The portable checkout ships without an audio file.
+Press and drag through the face to pull nearby points into orbit. A touch lights nearby particles, then the glow travels through connected cells and fades. Particles travel past the camera on a separate depth path. Use **Music** to select a local audio file. Bass affects the motion and launches soft waves. The portable checkout ships without an audio file.
 
 ## Quick Start
 
@@ -95,7 +95,7 @@ The demo places luminance samples on a shallow curved surface. It does not infer
 
 Select WebGPU on a compatible browser over HTTPS or localhost. Press Escape to hide or restore the controls. Add `&clean` to a preset URL for an unobstructed capture. To check the masks with Node.js 22.16 or later, run `node test.mjs`.
 
-The six round swatches change the palette while the scene keeps playing. Three square color inputs set the base and both ends of a light pulse. The URL keeps these choices as six-digit RGB values (`base`, `cold`, `hot`). Press R to replay. Demo surface depth is synthesized from the photo coordinates. Near-camera particles follow separate paths across the camera plane.
+The six round swatches change the palette while the scene keeps playing. Two square color inputs set the base and the local glow. The URL keeps these choices as six-digit RGB values (`base`, `cold`). Press R to replay. Demo surface depth is synthesized from the photo coordinates. Near-camera particles follow separate paths across the camera plane.
 
 ## Motion controls
 
@@ -104,3 +104,7 @@ Tap the canvas on a phone and allow motion access if requested. Your starting or
 ## Interactive audio
 
 The demo accepts a single local music file. For an interactive arrangement, add a local parts/ directory with seven 24-second stereo FLAC loops named bed, space, pulse, bowl, turn, touch and tail. Open index.html?parts=1 to use them. The playback clock starts all parts together. Tilt changes the counterline and room, contact opens the rhythm, and the same wave events that drive the particles feed a decaying return. The portable checkout excludes the private audio assets.
+
+## Local illumination
+
+A single contact seeds a damped wave in an occupied 3D grid. Each cell exchanges energy with up to six neighbors. The default particle and glow colors are #82a6cf and #a1d6ff from PartyCLIs V7. The input and release still control the interactive sound.

@@ -158,7 +158,7 @@ fn vertex(
   let particle = particles[instanceIndex];
   let motion=flow[instanceIndex];
   var pos=particle.position.xyz+motion.xyz;
-  let flash=motion.w<0.;
+
   let wave=abs(motion.w);
   let id=f32(instanceIndex);
   let seed=fract(sin(id*12.971)*43758.54);
@@ -206,10 +206,9 @@ fn vertex(
   output.sprite = corner;
   let wipe = smoothstep(0.,.3,params.progress*1.3-(original.x+.75)*.6);
   let sparkle=select(0.,pow(max(0.,sin(id*131.19+params.time*5.2)),18.)*min(1.,wave*4.+params.follow.y*.46),seed>.94);
-  let pulse=select(vec3f(1.7,.26,.025),vec3f(.04,.69,1.8),flash);
-  let hue=mix(vec3f(.73,.88,1.),pulse,clamp(wave*2.7+sparkle,0.,1.));
-  output.color=hue*light*smoothstep(0.,.22,params.progress)*select(1.,wipe,params.mode>3.5)*(1.+wave*1.6+sparkle*6.)/(1.+dot(motion.xy,motion.xy)*48.+motion.z*3.);
-  if(flash){output.color+=pulse;}
+  let hue=mix(vec3f(.73,.88,1.),vec3f(.31,.74,1.),min(1.,wave*2.));
+  output.color=hue*light*smoothstep(0.,.22,params.progress)*select(1.,wipe,params.mode>3.5)*(1.+wave*.85+sparkle*1.6)/(1.+dot(motion.xy,motion.xy)*48.+motion.z*3.);
+
   if(dust){output.color *= smoothstep(.025,.30,depth)*smoothstep(0.,.09,travel)*.53;}
   if(depth<=.025){output.clipPosition=vec4f(3.,3.,0.,1.);}
   output.lum = lum;
