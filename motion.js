@@ -61,38 +61,50 @@ export function soundtrack(url){
 // Persistent per-particle offsets, velocity and light pulse. The portrait stays immutable.
 export function dynamics(points){
  const data=new Float32Array(points.length),velocity=new Float32Array(points.length)
- let prev=-1,serial=0,pressed=false,lastPulse=-2,ox=0,oy=0,tx=0,ty=0
+ let prev=-1,serial=0,pressed=false,lastPulse=-2,flash=-10,ox=0,oy=0,tx=0,ty=0
  const waves=[]
- return (t,touch={},bass=0,beat=false,aspectX=1,aspectY=1)=>{
+ return (t,touch={},bass=0,beat=false,aspectX=1,aspectY=1,view,p=1)=>{
   if(t<prev){data.fill(0);velocity.fill(0);waves.length=0;lastPulse=-2;prev=-1}
   const dt=prev<0?1/60:Math.min(.04,Math.max(0,t-prev))
   prev=t
   const down=touch.held,press=touch.serial&&serial!==touch.serial
   const x=(touch.x||0)*aspectX,y=(touch.y||0)*aspectY
-  if(press){serial=touch.serial;tx=x;ty=y}
+  const yaw=view?.yaw||0,pitch=view?.pitch||0
+  const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch)
+  const camera=2.65-.52*Math.exp(-(((p-.43)*4)**2))+.07*Math.sin(t*.52)
+  // Back-project the touch ray to the plane through the orbit center.
+  const rz=cy*(cp+sp*y/camera)+sy*x/camera
+  const distance=camera*cy*cp/Math.max(.15,rz)
+  const wx=camera*sy*cp+distance*(cy*x/camera-sy*(cp+sp*y/camera))
+  const wy=camera*sp+distance*(cp*y/camera-sp)
+  if(press){serial=touch.serial;tx=wx;ty=wy;flash=t}
   const follow=1-Math.exp(-dt*20)
-  tx+=(x-tx)*follow;ty+=(y-ty)*follow
+  tx+=(wx-tx)*follow;ty+=(wy-ty)*follow
   const force=down?1:touch.hover?.32:0
   const release=pressed&&!down
-  if(press||release||(down&&t-lastPulse>.54)){
-   waves.unshift({x:tx,y:ty,time:t,power:release?.85:1});lastPulse=t
-  }else if(beat||t-lastPulse>2.65){
-   waves.unshift({x:.26*Math.sin(t*1.6),y:.33*Math.cos(t),time:t,power:beat?.5:.32});lastPulse=t
+  if(press||(release&&t-lastPulse>.38)||(down&&t-lastPulse>1.45)){
+   waves.unshift({x:tx,y:ty,time:t,power:release?.64:1});lastPulse=t
+  }else if(!down&&t-lastPulse>2.9&&(beat||t-lastPulse>4.6)){
+   waves.unshift({x:.26*Math.sin(t*.8),y:.27*Math.cos(t*.55),time:t,power:beat?.32:.21});lastPulse=t
   }
   pressed=down
-  waves.length=Math.min(3,waves.length)
-  while(waves.length&&t-waves.at(-1).time>1.06)waves.pop()
-  for(const w of waves){w.radius=(t-w.time)*.55;w.strength=w.power*(1-w.radius/.59)}
+  waves.length=Math.min(4,waves.length)
+  while(waves.length&&t-waves.at(-1).time>2.95)waves.pop()
+  for(const w of waves){
+   const age=(t-w.time)/3
+   w.radius=.36*(1-(1-age)**1.55)
+   w.strength=w.power*(1-age)**1.55
+  }
   ox+=((force?touch.x:0)-ox)*(1-Math.exp(-dt*4))
   oy+=((force?touch.y:0)-oy)*(1-Math.exp(-dt*4))
   for(let i=0;i<points.length;i+=4){
    const px=points[i],py=points[i+1],dx=data[i],dy=data[i+1]
    const rx=tx-px-dx,ry=ty-py-dy,r2=rx*rx+ry*ry
-   const pull=force*Math.max(0,1-r2/.105)**3
-   const stiffness=13+(i%29)*.24
+   const pull=force*Math.max(0,1-r2/.075)**3
+   const stiffness=9+(i%29)*.18
    const magnet=pull*(30+i%17)
    const orbit=.48+.31*Math.min(1,r2*35)
-   const damping=5.1+pull*7
+   const damping=4.25+pull*7
    const vx=velocity[i]+dt*(magnet*(rx-orbit*ry)-stiffness*dx-damping*velocity[i])
    const vy=velocity[i+1]+dt*(magnet*(ry+orbit*rx)-stiffness*dy-damping*velocity[i+1])
    velocity[i]=vx;velocity[i+1]=vy
@@ -100,13 +112,20 @@ export function dynamics(points){
    let wave=0
    for(let j=0;j<waves.length;j++){
     const w=waves[j],a=px-w.x,b=py-w.y
-    const band=Math.max(0,1-Math.abs(Math.sqrt(a*a+b*b)-w.radius)/.061)
-    wave+=band*band*(3-2*band)*w.strength
+    const rr=a*a+b*b
+    if(rr>.18)continue
+    const d=Math.sqrt(rr)-w.radius
+    const band=Math.max(0,1-Math.abs(d)/.034)
+    const wake=Math.max(0,1-Math.abs(d+.075)/.062)
+    wave+=(band*band*(3-2*band)+.26*wake*wake)*w.strength
    }
-   const vz=velocity[i+2]+dt*(5*pull+wave*8-22*data[i+2]-6*velocity[i+2])
+   const vz=velocity[i+2]+dt*(3*pull+wave*3.4-14*data[i+2]-4.4*velocity[i+2])
    velocity[i+2]=vz;data[i+2]+=vz*dt
-   const glow=Math.min(1,wave+.19*pull+.024*bass)
-   data[i+3]+=(glow-data[i+3])*Math.min(1,dt*(glow>data[i+3]?44:16))
+   const glow=Math.min(1,wave+.16*pull+.012*bass)
+   const prior=Math.abs(data[i+3])
+   const pulse=prior+(glow-prior)*Math.min(1,dt*(glow>prior?28:5.2))
+   const star=t-flash<.12&&r2<.003
+   data[i+3]=star?-Math.max(.5,pulse):pulse
   }
   return {data,x:ox,y:oy}
  }

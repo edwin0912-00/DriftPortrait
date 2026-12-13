@@ -96,3 +96,7 @@ The demo places luminance samples on a shallow curved surface. It does not infer
 Select WebGPU on a compatible browser over HTTPS or localhost. Press Escape to hide or restore the controls. Add `&clean` to a preset URL for an unobstructed capture. To check the masks with Node.js 22.16 or later, run `node test.mjs`.
 
 The six round swatches change the palette while the scene keeps playing. Three square color inputs set the base and both ends of a light pulse. The URL keeps these choices as six-digit RGB values (`base`, `cold`, `hot`). Press R to replay. Demo surface depth is synthesized from the photo coordinates. Near-camera particles follow separate paths across the camera plane.
+
+## Motion controls
+
+Tap the canvas on a phone and allow motion access if requested. Your starting orientation defines the neutral camera. The orbit is limited to ±25° horizontally and ±15° vertically. Double tap to recenter. Add `gyro=off` to the query string to skip sensor activation. Use HTTPS or localhost. Mouse and touch attraction remain available without motion access.

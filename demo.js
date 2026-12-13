@@ -1,3 +1,4 @@
+import {orbit} from './orbit.js'
 import {chooser} from './colors.js'
 import {contact,soundtrack} from './motion.js'
 import {particles} from './particles.js'
@@ -22,6 +23,7 @@ function resize(){
 }
 resize()
 addEventListener('resize',resize)
+const cameraView=orbit(canvas,params)
 const music=soundtrack(document.querySelector('meta[name=ambient]')?.content)
 const touch=contact(canvas,music.start)
 document.querySelector('#track').onchange=e=>{if(e.target.files[0])music.load(e.target.files[0])}
@@ -55,7 +57,7 @@ async function build(){
   const gpu=values.engine==='WebGPU'
   const portrait=await readPortrait(values.sample)
   if(token!==generation)return
-  const points=particles(portrait,gpu?400000:120000,values.edge)
+  const points=particles(portrait,gpu?500000:220000,values.edge)
   const next=document.createElement('canvas')
   next.width=canvas.width;next.height=canvas.height
   const render=gpu?await createGPU(next,points,points.length/4):createGL(next,points,points.length/4)
@@ -68,7 +70,7 @@ async function build(){
   function paint(now){
    if(next.width!==canvas.width||next.height!==canvas.height){next.width=canvas.width;next.height=canvas.height}
    const t=Math.max(0,(now-started)/1000)
-   draw({t,p:Math.min(1,t/3.6),mode:+values.mode,optical:true,touch,...music.sample(t)})
+   draw({view:cameraView(now),t,p:Math.min(1,t/4.8),mode:+values.mode,optical:true,touch,...music.sample(t)})
    post(next,{t,colors,blur:0,grain:0})
    frame=requestAnimationFrame(paint)
   }

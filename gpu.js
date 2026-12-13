@@ -13,8 +13,8 @@ struct Params {
   frame: f32,
   count: u32,
   sourceCount: u32,
-  _pad1: u32,
-  _pad2: u32,
+  orbit: vec2<f32>,
+  follow: vec4<f32>,
 };
 
 struct Particle {
@@ -60,8 +60,8 @@ fn update(@builtin(global_invocation_id) invocation: vec3<u32>) {
     (hash(indexf + 149.0) - 0.5) * 2.0
   );
   let orbit = sin(params.time*.6)*.09 + params.pointer.x*.14;
-  goal.x += orbit*(original.z+.18);
-  goal.y += params.pointer.y*.1*(original.z+.18);
+  goal.x += orbit*(original.z+.18)*(1.-params.follow.x);
+  goal.y += params.pointer.y*.1*(original.z+.18)*(1.-params.follow.x);
   goal *= 1.+.014*params.bass;
   if(params.mode < 2.5) {goal += spread * loose;}
   else if(params.mode < 3.5){goal += spread * loose*.09;}
@@ -119,8 +119,8 @@ struct Params {
   frame: f32,
   count: u32,
   sourceCount: u32,
-  _pad1: u32,
-  _pad2: u32,
+  orbit: vec2<f32>,
+  follow: vec4<f32>,
 };
 
 struct Particle {
@@ -158,10 +158,12 @@ fn vertex(
   let particle = particles[instanceIndex];
   let motion=flow[instanceIndex];
   var pos=particle.position.xyz+motion.xyz;
-  let wave=motion.w;
+  let eye=motion.w<=-2.;
+  let flash=motion.w<0. && !eye;
+  let wave=select(abs(motion.w),0.,eye);
   let id=f32(instanceIndex);
   let seed=fract(sin(id*12.971)*43758.54);
-  let dust=instanceIndex%max(3u,params.count/510u)==0u;
+  let dust=!eye && instanceIndex%max(3u,params.count/510u)==0u;
   let travel=fract(seed+params.time*(.135+.09*fract(id*.312)));
   let camera=2.65-.52*exp(-pow(abs(params.progress-.43)*4.,2.))+.07*sin(params.time*.52);
   if(dust){
@@ -171,10 +173,14 @@ fn vertex(
     let endScale=select(select(1.28,.28,lane<.22),.035,lane<.055);
     pos=vec3f(path*mix(1.,endScale,smoothstep(.15,2.50,z)),z);
   }
+  let cy=cos(params.orbit.x); let sy=sin(params.orbit.x);
+  let cp=cos(params.orbit.y); let sp=sin(params.orbit.y);
+  let rotated=vec3f(cy*pos.x-sy*pos.z,pos.y,sy*pos.x+cy*pos.z);
+  pos=vec3f(rotated.x,cp*rotated.y-sp*rotated.z,sp*rotated.y+cp*rotated.z);
   let depth=camera-pos.z;
   let lens=camera/max(.025,depth);
   let original = source[instanceIndex % params.sourceCount];
-  let lum = clamp(original.w, 0.0, 1.0);
+  let lum = select(clamp(original.w, 0.0, 1.0),-2.-motion.w,eye);
   let depthScale = clamp(lens,.52,17.)*(1.+wave*.47)*(.85+seed*.5);
   let radius = (0.50 + lum * 0.72 + params.bass * 0.12) * depthScale;
   let pixel = pos.xy * lens * params.scale + params.resolution * 0.5;
@@ -200,9 +206,12 @@ fn vertex(
   output.clipPosition = vec4<f32>(clip, clamp(0.58 - pos.z * 0.035, 0.0, 1.0), 1.0);
   output.sprite = corner;
   let wipe = smoothstep(0.,.3,params.progress*1.3-(original.x+.75)*.6);
-  let pulse=mix(vec3f(.035,1.05,1.65),vec3f(1.38,.13,.69),.5+.5*sin(params.time*3.1+original.y*4.+original.x*3.));
-  let hue=mix(cool,pulse,clamp(wave*2.35+select(0.,.73,dust),0.,1.));
-  output.color = hue * light * smoothstep(0.,.22,params.progress) * select(1.,wipe,params.mode>3.5)*(1.+wave*.96)/(1.+dot(motion.xy,motion.xy)*48.+motion.z*3.);
+  let sparkle=select(0.,pow(max(0.,sin(id*131.19+params.time*5.2)),18.)*min(1.,wave*4.+params.follow.y*.46),seed>.94);
+  let pulse=select(vec3f(1.7,.26,.025),vec3f(.04,.69,1.8),flash);
+  let hue=mix(vec3f(.73,.88,1.),pulse,clamp(wave*2.7+sparkle,0.,1.));
+  output.color=hue*light*smoothstep(0.,.22,params.progress)*select(1.,wipe,params.mode>3.5)*(1.+wave*1.6+sparkle*6.)/(1.+dot(motion.xy,motion.xy)*48.+motion.z*3.);
+  if(eye){output.color=vec3f(.73,.88,1.)*lum*1.8;}
+  if(flash){output.color+=pulse;}
   if(dust){output.color *= smoothstep(.025,.30,depth)*smoothstep(0.,.09,travel)*.53;}
   if(depth<=.025){output.clipPosition=vec4f(3.,3.,0.,1.);}
   output.lum = lum;
@@ -232,7 +241,7 @@ fn fragment(input: VertexOutput) -> @location(0) vec4<f32> {
  * Creates a GPU-resident particle portrait renderer. The simulation and draw are
  * both submitted asynchronously by WebGPU, so draw() itself stays synchronous.
  */
-export async function createGPU(canvas, points, count) {
+export async function createGPU(canvas, points, count, rig) {
   if (!globalThis.navigator?.gpu) {
     throw new Error("WebGPU is not available in this browser.");
   }
@@ -270,10 +279,10 @@ export async function createGPU(canvas, points, count) {
     usage: GPUBufferUsage.STORAGE,
   });
   const uniformBuffer = device.createBuffer({
-    size: 64,
+    size: 80,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
-  const params = new ArrayBuffer(64);
+  const params = new ArrayBuffer(80);
   const floats = new Float32Array(params);
   const uints = new Uint32Array(params);
   uints[12] = particleCount;
@@ -341,7 +350,7 @@ export async function createGPU(canvas, points, count) {
   let stateIndex = 0;
   let previousT = 0;
   return {
-    draw({ t = 0, p = 1, mode = 0, optical = false, touch, beat, bass = 0 } = {}) {
+    draw({ view, glint=0, t = 0, p = 1, mode = 0, optical = false, touch, beat, bass = 0 } = {}) {
       const width = Math.max(1, canvas.width);
       const height = Math.max(1, canvas.height);
       const currentTime = Number.isFinite(t) ? t : previousT;
@@ -357,8 +366,12 @@ export async function createGPU(canvas, points, count) {
       floats[5] = Math.max(0, Math.min(1, Number.isFinite(bass) ? bass : 0));
       floats[6] = Math.max(0, Math.min(4, Number.isFinite(mode) ? mode : 0));
       floats[7] = optical ? 1 : 0;
-      const {x,y,data}=update(t,touch,bass,beat,width/(2*floats[2]),height/(2*floats[2]));
-      device.queue.writeBuffer(motionBuffer,0,data);
+      const {x,y,data}=update(t,touch,bass,beat,width/(2*floats[2]),height/(2*floats[2]),view,p);
+      floats[14]=view?.yaw||0;
+      floats[15]=view?.pitch||0;
+      floats[16]=view?.mix||0;
+      floats[17]=glint;
+      device.queue.writeBuffer(motionBuffer,0,rig?rig(data,t,view):data);
       floats[8] = Math.max(-1, Math.min(1, Number.isFinite(x) ? x : 0));
       floats[9] = Math.max(-1, Math.min(1, Number.isFinite(y) ? y : 0));
       floats[10] = dt;

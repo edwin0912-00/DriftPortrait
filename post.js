@@ -128,6 +128,17 @@ export function createPost(canvas) {
       vec3 accent=mix(uCold,uHot,pink/(blue+pink+.0001));
       vec3 silver=mix(uBase*1.25,vec3(1.),smoothstep(.48,1.,l)*.72)*l;
       color.rgb=mix(silver,accent*max(color.r,max(color.g,color.b))*1.16,contact);
+      // Sparse streaks and a soft halo follow the bright wave particles.
+      vec3 halo=vec3(0.);
+      for(int i=0;i<8;i++){
+        float angle=float(i)*.7853981634;
+        vec2 axis=vec2(cos(angle),sin(angle));
+        vec3 tap=texture(uSource,uv+axis*(i%2==0?3.:1.65)/uSize).rgb;
+        float warmth=max(0.,tap.r-tap.b*1.22);
+        float white=max(0.,tap.b-tap.r*1.7);
+        halo+=uHot*warmth+uCold*white;
+      }
+      color.rgb+=halo*.062;
       outColor = vec4(clamp(color.rgb, 0.0, 1.0), 1.0);
     }
   `;

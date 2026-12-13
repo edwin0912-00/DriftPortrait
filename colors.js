@@ -1,5 +1,5 @@
 const hex={
- silver:['#a8c6df','#00d9ff','#fe3089'],
+ silver:['#93abc5','#ffffff','#ff9938'],
  ice:['#b8d9ff','#449aff','#b5ffff'],
  amber:['#ffaf58','#fff0ad','#ff5828'],
  iris:['#b19bff','#22f1eb','#ac48ff'],
