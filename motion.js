@@ -1,6 +1,6 @@
 import {resonance} from './resonance.js'
 // One gesture model for both renderers. Position is in canvas NDC with Y up.
-export function contact(canvas,unlock){
+export function contact(canvas,unlock,signal){
  const state={x:0,y:0,held:false,hover:false,serial:0}
  let pointer=null
  canvas.style.touchAction='none'
@@ -25,7 +25,11 @@ export function contact(canvas,unlock){
  }
  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=release
  canvas.onpointerleave=()=>{state.hover=false}
- window.addEventListener('blur',release)
+ window.addEventListener('blur',release,{signal})
+ signal?.addEventListener('abort',()=>{
+  canvas.onpointerdown=canvas.onpointermove=canvas.onpointerup=null
+  canvas.onpointercancel=canvas.onlostpointercapture=canvas.onpointerleave=null
+ })
  return state
 }
 

@@ -16,7 +16,7 @@ export function loop(original=false){
    limiter.attack.value=.003;limiter.release.value=.28
    analyser.connect(limiter).connect(ctx.destination)
    Promise.all(Object.entries(urls).map(async([name,url])=>{
-    const response=await fetch(url)
+    const response=await fetch(new URL(url,import.meta.url))
     if(!response.ok)throw Error('Missing audio: '+url)
     const raw=await response.arrayBuffer()
     bytes+=raw.byteLength
@@ -94,7 +94,10 @@ export function loop(original=false){
   parts.turn.pan.pan.setTargetAtTime(Math.max(-.85,Math.min(.85,view.yaw*1.8+touch.x*.16)),now,.08)
   parts.touch.pan.pan.setTargetAtTime(touch.x*.68,now,.04)
  }
- return {start,wave,move,close(){if(ctx)ctx.close()},get bytes(){return bytes},
+ return {start,wave,move,
+ suspend(){if(ctx&&ctx.state!=='closed')return ctx.suspend()},
+ resume(){if(ctx&&ctx.state==='suspended')return ctx.resume()},
+ close(){if(ctx)ctx.close()},get bytes(){return bytes},
  get time(){return epoch?Math.max(0,ctx.currentTime-epoch)%24:0},
  get paused(){return !epoch||ctx.state!=='running'},
  restart(){start();if(epoch)play()},

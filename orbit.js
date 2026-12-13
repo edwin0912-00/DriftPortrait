@@ -19,7 +19,7 @@ export function angles(ref,pose,screenAngle=0){
  const limit=(v,max)=>Math.max(-max*rad,Math.min(max*rad,Math.atan2(v,z)))
  return [limit(c*x-s*y,25),limit(s*x+c*y,15)]
 }
-export function orbit(canvas,params){
+export function orbit(canvas,params,signal){
  const view={yaw:0,pitch:0,mix:0}
  let ref,pose,last=0,requesting=false,enabled=false,previousTap=-Infinity,timer
  let target=[0,0]
@@ -45,7 +45,8 @@ export function orbit(canvas,params){
     status('denied');return
    }
    status('waiting')
-   window.addEventListener('deviceorientation',receive)
+   if(signal?.aborted)return
+   window.addEventListener('deviceorientation',receive,{signal})
    timer=setTimeout(()=>{if(!enabled)status('unavailable')},3000)
   }catch{status('denied')}
  }
@@ -56,14 +57,15 @@ export function orbit(canvas,params){
   start()
  }
  // Click is a trusted activation on iOS, including touch taps.
- canvas.addEventListener('click',activate)
+ canvas.addEventListener('click',activate,{signal})
  canvas.addEventListener('pointerdown',e=>{
   if(e.pointerType==='touch'&&!window.DeviceOrientationEvent?.requestPermission)start()
- })
+ },{signal})
+ signal?.addEventListener('abort',()=>clearTimeout(timer))
  const rebase=()=>{pose=ref=null;reset()}
- screen.orientation?.addEventListener('change',rebase)
- window.addEventListener('orientationchange',rebase)
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)rebase()})
+ screen.orientation?.addEventListener('change',rebase,{signal})
+ window.addEventListener('orientationchange',rebase,{signal})
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)rebase()},{signal})
  return now=>{
   const dt=Math.max(0,Math.min(.08,(now-last)/1000))
   last=now

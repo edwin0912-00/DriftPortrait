@@ -12,7 +12,7 @@ A browser instrument for portraits, motion and sound by [Edwin Novak](https://gi
 ![Audio](https://img.shields.io/badge/Audio-Web%20Audio-35584c?style=flat-square)
 ![Runtime](https://img.shields.io/badge/Runtime-Zero%20dependencies-41414b?style=flat-square)
 
-[Run it](#run-it) · [Particle motion](#particle-motion) · [Sound](#sound) · [Measurements](#measurements) · [Six studies](docs/use-cases.md)
+[Run it](#run-it) · [Particle motion](#particle-motion) · [Sound](#sound) · [Embed](#embed) · [Measurements](#measurements) · [Six studies](docs/use-cases.md)
 
 </div>
 
@@ -73,6 +73,23 @@ Choose **Music** to play a local track. Bass changes the motion and can trigger 
 | `tail.flac` | A return that swells with a wave and fades after release |
 
 All seven sources start at the same Web Audio timestamp. Gestures change gains and stereo position without restarting the loops.
+
+## Embed
+
+Use [embed.js](embed.js) for a portfolio or exhibition page. Supply a dedicated canvas with a CSS width and height, and a flat Float32Array of x, y, z and luminance values. See [readPortrait](demo.js) for a browser-only conversion from a photograph. The embedded renderer uses WebGL2.
+
+```js
+import { mountPortrait } from './embed.js'
+
+const portrait = await mountPortrait(document.querySelector('#portrait'), {
+  points,
+  labels: document.querySelectorAll('.hero-title'),
+  player: document.querySelector('#player-dialog'),
+  sound: false
+})
+```
+
+The renderer pauses when the page is hidden, the player dialog opens or less than 12% of the canvas is visible. Vertical touch scrolling remains available. Enable `sound` only when the seven loops are deployed beside the module in `parts/`. Use `portrait.setPaused(true)` for another overlay and `portrait.destroy()` when removing the canvas. Keep navigation outside the canvas so it works even if WebGL is unavailable.
 
 ## Measurements
 
