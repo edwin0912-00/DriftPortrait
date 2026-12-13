@@ -1,3 +1,5 @@
+import {chooser} from './colors.js'
+import {contact,soundtrack} from './motion.js'
 import {particles} from './particles.js'
 import {createGL} from './gl.js'
 import {createPost} from './post.js'
@@ -6,11 +8,12 @@ import {createGPU} from './gpu.js'
 const canvas=document.querySelector('canvas'), post=createPost(canvas)
 const form=document.querySelector('form'), output=document.querySelector('output')
 const params=new URLSearchParams(location.search)
+const colors=chooser(params,!params.has('clean'))
 const controls=[...form.querySelectorAll('select')]
 const fields=Object.fromEntries(controls.map(el=>[el.id,el]))
 for(const el of controls)if([...el.options].some(o=>o.value===params.get(el.id)))el.value=params.get(el.id)
 document.body.classList.toggle('clean',params.has('clean'))
-let generation=0,local,renderer,started,frame,x=0,y=0,active=false
+let generation=0,local,renderer,started,frame
 const surface=document.createElement('canvas')
 function resize(){
  const scale=Math.min(devicePixelRatio,1.75,2000/Math.max(canvas.clientWidth,canvas.clientHeight))
@@ -19,11 +22,10 @@ function resize(){
 }
 resize()
 addEventListener('resize',resize)
-canvas.onpointermove=e=>{
- const box=canvas.getBoundingClientRect()
- x=(e.clientX-box.left)/box.width*2-1;y=1-(e.clientY-box.top)/box.height*2;active=true
-}
-canvas.onpointerleave=()=>{active=false;x=y=0}
+const music=soundtrack(document.querySelector('meta[name=ambient]')?.content)
+const touch=contact(canvas,music.start)
+document.querySelector('#track').onchange=e=>{if(e.target.files[0])music.load(e.target.files[0])}
+music.start()
 async function readPortrait(sample){
  const img=new Image()
  img.src=sample==='local'?local:sample==='1'?'samples/mother.jpg':'samples/pearl.jpg'
@@ -66,16 +68,19 @@ async function build(){
   function paint(now){
    if(next.width!==canvas.width||next.height!==canvas.height){next.width=canvas.width;next.height=canvas.height}
    const t=Math.max(0,(now-started)/1000)
-   draw({t,p:Math.min(1,t/3.6),mode:+values.mode,optical:true,x,y,bass:0,active})
-   post(next,{t,palette:values.palette,blur:0,grain:0})
+   draw({t,p:Math.min(1,t/3.6),mode:+values.mode,optical:true,touch,...music.sample(t)})
+   post(next,{t,colors,blur:0,grain:0})
    frame=requestAnimationFrame(paint)
   }
   frame=requestAnimationFrame(paint)
  }catch(e){if(token===generation)output.value=e.message}
 }
 form.onchange=build
-form.onsubmit=e=>{e.preventDefault();build()}
-document.querySelector('input').onchange=e=>{
+function replay(){
+ music.audio.currentTime=0;music.start();build()
+}
+form.onsubmit=e=>{e.preventDefault();replay()}
+document.querySelector('input[accept="image/*"]').onchange=e=>{
  const file=e.target.files[0]
  if(!file)return
  if(local)URL.revokeObjectURL(local)
@@ -83,5 +88,5 @@ document.querySelector('input').onchange=e=>{
  local=URL.createObjectURL(file)
  fields.sample.value='local';build()
 }
-addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.toggle('clean')})
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='r')replay();if(e.key==='Escape'){document.body.classList.toggle('clean');document.querySelector('#swatches')?.toggleAttribute('hidden')}})
 build()

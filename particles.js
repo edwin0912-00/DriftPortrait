@@ -31,27 +31,32 @@ function envelopes(points,gaussian){
  }
  return src.map((v,i)=>v*smooth(d[i]/12))
 }
-export function particles(points,count,edge='mist'){
+export function particles(points,count,edge='medium'){
  if(!points.length||points.length%4)throw Error('Missing portrait samples')
- const mask=envelopes(points,edge==='gaussian')
+ const feather=envelopes(points,false),gaussian=envelopes(points,true)
+ // Legacy links resolve to the nearest combined treatment.
+ const power=({soft:.28,medium:.62,deep:1,feather:.28,gaussian:.62,thin:.62,mist:1})[edge]??.62
  const result=new Float32Array(count*4)
  let seed=4141,n=0
  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
- for(let i=0;i<count;i++){
+ // Fixed source budget independent of edge thinning.
+ const budget=count
+ for(let i=0;i<budget;i++){
   const j=Math.floor(random()*points.length/4)*4
   const x=points[j],y=points[j+1],z=points[j+2],l=points[j+3]
   const r=Math.hypot((x+.036)/.695,(y-.015)/.91)
-  const m=mask[cell(x,y)]*smooth((1.04-r)/.55)
-  const mist=edge==='mist',thin=edge==='thin'
-  const probability=mist?.28*m**.68:thin?.51*m:.68
-  if(m<.002||random()>probability)continue
-  const stray=random()<(mist?.18:.04)
-  const spread=.009+(mist?.155:.055)*(1-m)**2+(stray?.32:0)
+  const at=cell(x,y)
+  const matte=(feather[at]*(.68-.24*power)+gaussian[at]*(.32+.24*power))
+  const m=matte*smooth((1.13-r)/(.49+.17*power))
+  // Zero coverage is outside the portrait. Reject at most 3–9% within the transition.
+  if(m<.005||random()<(1-m)*(.01+.08*power))continue
+  const stray=random()<.04+.16*power
+  const spread=.009+(.065+.19*power)*(1-m)**2+(stray?.13+.32*power:0)
   const variance=()=>random()+random()+random()-1.5
-  const shade=(thin?1:mist?m**.24:Math.sqrt(m))*(stray?.65:1)
+  const shade=m**(.30+.24*power)*(stray?.76:1)
   result[n++]=x+variance()*spread
   result[n++]=y+variance()*spread
-  result[n++]=z+variance()*spread
+  result[n++]=z+variance()*(spread+.045+power*.11)
   result[n++]=Math.min(1,(.045+.95*l)*shade*(.87+.26*random()))
  }
  if(!n)throw Error('No visible samples in the portrait')

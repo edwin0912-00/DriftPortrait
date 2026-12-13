@@ -1,3 +1,4 @@
+import {palettes} from './colors.js'
 export function createPost(canvas) {
   if (!canvas || typeof canvas.getContext !== "function") {
     throw new TypeError("createPost expects an output canvas");
@@ -76,7 +77,7 @@ export function createPost(canvas) {
     uniform int uRectCount;
     uniform int uHasBlur;
     uniform int uGrain;
-    uniform int uPalette;
+    uniform vec3 uBase,uCold,uHot;
     uniform float uStrength;
     uniform float uTime;
     out vec4 outColor;
@@ -120,9 +121,13 @@ export function createPost(canvas) {
         color.rgb += vec3(noise * (uGrain==1?.065:.027) * tonal);
       }
 
-      float l = dot(color.rgb,vec3(.21,.72,.07));
-      if(uPalette==1) color.rgb = mix(vec3(1.7,.67,.18),vec3(1.3,1.08,.7),smoothstep(.2,.94,l))*l;
-      if(uPalette==2) color.rgb = mix(vec3(.86,.51,1.95),vec3(.42,1.45,1.5),smoothstep(.15,.83,l))*l;
+      float l=dot(color.rgb,vec3(.21,.72,.07));
+      float blue=max(0.,color.b-color.r*1.52);
+      float pink=max(0.,color.r-color.g*1.04);
+      float contact=clamp((blue+pink)*1.6/(l+.09),0.,1.);
+      vec3 accent=mix(uCold,uHot,pink/(blue+pink+.0001));
+      vec3 silver=mix(uBase*1.25,vec3(1.),smoothstep(.48,1.,l)*.72)*l;
+      color.rgb=mix(silver,accent*max(color.r,max(color.g,color.b))*1.16,contact);
       outColor = vec4(clamp(color.rgb, 0.0, 1.0), 1.0);
     }
   `;
@@ -170,7 +175,7 @@ export function createPost(canvas) {
   ]);
   const compositeUniforms = uniforms(compositeProgram, [
     "uSource", "uBlur", "uCrop", "uSize", "uRects[0]", "uRectCount",
-    "uHasBlur", "uGrain", "uPalette", "uStrength", "uTime",
+    "uHasBlur", "uGrain", "uBase","uCold","uHot", "uStrength", "uTime",
   ]);
 
   function texture() {
@@ -338,7 +343,10 @@ export function createPost(canvas) {
     gl.uniform1i(compositeUniforms.uRectCount, doBlur ? rects.length : 0);
     gl.uniform1i(compositeUniforms.uHasBlur, doBlur ? (level===4?2:1) : 0);
     gl.uniform1i(compositeUniforms.uGrain, grain);
-    gl.uniform1i(compositeUniforms.uPalette, options.palette==="amber"?1:options.palette==="iris"?2:0);
+    const colors=options.colors||palettes[options.palette]||palettes.silver
+    gl.uniform3fv(compositeUniforms.uBase,colors[0])
+    gl.uniform3fv(compositeUniforms.uCold,colors[1])
+    gl.uniform3fv(compositeUniforms.uHot,colors[2])
     gl.uniform1f(compositeUniforms.uStrength, strength);
     const time = Number(options.t);
     gl.uniform1f(compositeUniforms.uTime, Number.isFinite(time) ? time : performance.now() / 1000);

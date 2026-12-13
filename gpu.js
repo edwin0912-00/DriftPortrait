@@ -1,3 +1,4 @@
+import {dynamics} from './motion.js'
 const COMPUTE_WGSL = /* wgsl */ `
 struct Params {
   resolution: vec2<f32>,
@@ -73,21 +74,6 @@ fn update(@builtin(global_invocation_id) invocation: vec3<u32>) {
     goal.z += cos(original.x * 5.0 - params.time * 1.15 + phase) * 0.08;
   }
 
-  let pointerWorld = params.pointer * params.resolution / (2.0 * max(params.scale, 1.0));
-  let delta = pointerWorld - original.xy;
-  let distance2 = max(dot(delta, delta), 0.025);
-  if (params.mode < 0.5) {
-    // A soft cursor gravity well gives the portrait a responsive, physical pull.
-    goal += vec3<f32>(delta * (0.035 + params.bass * 0.075) / (distance2 + 0.42), 0.0);
-  } else if (params.mode < 1.5) {
-    // Dust mode turns the scattered particles around the cursor as they are sculpted back.
-    let swirl = vec2<f32>(-delta.y, delta.x);
-    goal += vec3<f32>(swirl * (0.045 + params.bass * 0.11) / (distance2 + 0.5) * loose, 0.0);
-  } else if (params.mode > 2.5 && params.mode < 3.5) {
-    let focus = exp(-distance2 * 2.4);
-    goal.z += focus * 0.11 * sin(params.time * 0.8 + phase);
-  }
-
   let old = previous[index];
   if (params.frame < 0.5) {
     next[index].position = vec4<f32>(goal, original.w);
@@ -110,16 +96,6 @@ fn update(@builtin(global_invocation_id) invocation: vec3<u32>) {
     // Weak velocity coupling between stable sample pairs.
     let peer = (index+1u)%params.count;
     acceleration += (previous[peer].velocity.xyz-velocity)*.52;
-  }
-
-  if (params.mode < 0.5) {
-    let gravityDelta = pointerWorld - current.xy;
-    let gravityDistance = max(dot(gravityDelta, gravityDelta), 0.035);
-    acceleration += vec3<f32>(gravityDelta * (0.16 + params.bass * 0.35) / (gravityDistance + 0.55), 0.0);
-  } else if (params.mode < 1.5) {
-    let dustDelta = pointerWorld - current.xy;
-    let swirl = vec2<f32>(-dustDelta.y, dustDelta.x);
-    acceleration += vec3<f32>(swirl * (0.3 + params.bass * 0.9) / (dot(dustDelta, dustDelta) + 0.7) * loose, 0.0);
   }
 
   let nextVelocity = (velocity + acceleration * step) * exp(-step * 0.42);
@@ -165,6 +141,7 @@ struct VertexOutput {
 @group(0) @binding(0) var<uniform> params: Params;
 @group(0) @binding(1) var<storage, read> source: array<vec4<f32>>;
 @group(0) @binding(2) var<storage, read> particles: array<Particle>;
+@group(0) @binding(3) var<storage,read> flow: array<vec4<f32>>;
 
 @vertex
 fn vertex(
@@ -179,12 +156,28 @@ fn vertex(
   );
   let corner = corners[vertexIndex];
   let particle = particles[instanceIndex];
-  let pos = particle.position.xyz;
+  let motion=flow[instanceIndex];
+  var pos=particle.position.xyz+motion.xyz;
+  let wave=motion.w;
+  let id=f32(instanceIndex);
+  let seed=fract(sin(id*12.971)*43758.54);
+  let dust=instanceIndex%max(3u,params.count/510u)==0u;
+  let travel=fract(seed+params.time*(.135+.09*fract(id*.312)));
+  let camera=2.65-.52*exp(-pow(abs(params.progress-.43)*4.,2.))+.07*sin(params.time*.52);
+  if(dust){
+    let z=-2.9+travel*6.35;
+    let lane=fract(id*.37139);
+    let path=source[instanceIndex].xy*1.25+vec2f(.1*sin(id+params.time),.09*cos(id+params.time));
+    let endScale=select(select(1.28,.28,lane<.22),.035,lane<.055);
+    pos=vec3f(path*mix(1.,endScale,smoothstep(.15,2.50,z)),z);
+  }
+  let depth=camera-pos.z;
+  let lens=camera/max(.025,depth);
   let original = source[instanceIndex % params.sourceCount];
   let lum = clamp(original.w, 0.0, 1.0);
-  let depthScale = clamp(1.0 + pos.z * 0.075, 0.78, 1.22);
+  let depthScale = clamp(lens,.52,17.)*(1.+wave*.47)*(.85+seed*.5);
   let radius = (0.50 + lum * 0.72 + params.bass * 0.12) * depthScale;
-  let pixel = pos.xy * params.scale + params.resolution * 0.5;
+  let pixel = pos.xy * lens * params.scale + params.resolution * 0.5;
   var clip = vec2<f32>(
     pixel.x / params.resolution.x * 2.0 - 1.0,
     pixel.y / params.resolution.y * 2.0 - 1.0
@@ -207,7 +200,11 @@ fn vertex(
   output.clipPosition = vec4<f32>(clip, clamp(0.58 - pos.z * 0.035, 0.0, 1.0), 1.0);
   output.sprite = corner;
   let wipe = smoothstep(0.,.3,params.progress*1.3-(original.x+.75)*.6);
-  output.color = cool * light * smoothstep(0.,.22,params.progress) * select(1.,wipe,params.mode>3.5);
+  let pulse=mix(vec3f(.035,1.05,1.65),vec3f(1.38,.13,.69),.5+.5*sin(params.time*3.1+original.y*4.+original.x*3.));
+  let hue=mix(cool,pulse,clamp(wave*2.35+select(0.,.73,dust),0.,1.));
+  output.color = hue * light * smoothstep(0.,.22,params.progress) * select(1.,wipe,params.mode>3.5)*(1.+wave*.96)/(1.+dot(motion.xy,motion.xy)*48.+motion.z*3.);
+  if(dust){output.color *= smoothstep(.025,.30,depth)*smoothstep(0.,.09,travel)*.53;}
+  if(depth<=.025){output.clipPosition=vec4f(3.,3.,0.,1.);}
   output.lum = lum;
   output.depth = abs(pos.z);
   output.focusDistance = focusDistance;
@@ -224,7 +221,7 @@ fn fragment(input: VertexOutput) -> @location(0) vec4<f32> {
   let core = exp(-radial * radial * mix(6.6, 3.0, blur));
   let halo = exp(-radial * radial * mix(2.4, 1.3, blur));
   let depthHaze = 1.0 / (1.0 + input.depth * 0.12);
-  let densityGain = min(3.4, 1.16 * params.scale * params.scale / f32(params.count));
+  let densityGain = min(2.6, .84 * params.scale * params.scale / f32(params.count));
   let brightness = (0.06 + input.lum * 0.93) * depthHaze * input.edgeFade * densityGain;
   let glow = (core * (0.72 - blur * 0.32) + halo * (0.14 + blur * 0.08)) * brightness;
   return vec4<f32>(input.color * glow, glow);
@@ -261,6 +258,8 @@ export async function createGPU(canvas, points, count) {
   });
   device.queue.writeBuffer(sourceBuffer, 0, pointBytes);
 
+  const update=dynamics(points);
+  const motionBuffer=device.createBuffer({size:points.byteLength,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST});
   const stateSize = particleCount * 32;
   const stateA = device.createBuffer({
     size: stateSize,
@@ -333,6 +332,7 @@ export async function createGPU(canvas, points, count) {
       { binding: 0, resource: { buffer: uniformBuffer } },
       { binding: 1, resource: { buffer: sourceBuffer } },
       { binding: 2, resource: { buffer } },
+      { binding: 3, resource: {buffer:motionBuffer} },
     ],
   }));
 
@@ -341,7 +341,7 @@ export async function createGPU(canvas, points, count) {
   let stateIndex = 0;
   let previousT = 0;
   return {
-    draw({ t = 0, p = 1, mode = 0, optical = false, x = 0, y = 0, bass = 0 } = {}) {
+    draw({ t = 0, p = 1, mode = 0, optical = false, touch, beat, bass = 0 } = {}) {
       const width = Math.max(1, canvas.width);
       const height = Math.max(1, canvas.height);
       const currentTime = Number.isFinite(t) ? t : previousT;
@@ -351,12 +351,14 @@ export async function createGPU(canvas, points, count) {
 
       floats[0] = width;
       floats[1] = height;
-      floats[2] = Math.min(width * 0.86, height * 0.94) * 0.5;
+      floats[2] = Math.min(width * 1.41, height * 1.19) * 0.5;
       floats[3] = currentTime;
       floats[4] = Math.max(0, Math.min(1, Number.isFinite(p) ? p : 1));
       floats[5] = Math.max(0, Math.min(1, Number.isFinite(bass) ? bass : 0));
       floats[6] = Math.max(0, Math.min(4, Number.isFinite(mode) ? mode : 0));
       floats[7] = optical ? 1 : 0;
+      const {x,y,data}=update(t,touch,bass,beat,width/(2*floats[2]),height/(2*floats[2]));
+      device.queue.writeBuffer(motionBuffer,0,data);
       floats[8] = Math.max(-1, Math.min(1, Number.isFinite(x) ? x : 0));
       floats[9] = Math.max(-1, Math.min(1, Number.isFinite(y) ? y : 0));
       floats[10] = dt;
