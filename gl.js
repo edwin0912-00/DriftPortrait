@@ -1,5 +1,5 @@
 import {dynamics} from './motion.js'
-export function createGL(canvas,points,count,rig){
+export function createGL(canvas,points,count){
  const g=canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:true})
  if(!g)throw Error('WebGL2 недоступний')
  const update=dynamics(points)
@@ -37,11 +37,9 @@ export function createGL(canvas,points,count,rig){
  if(mode==3.)q.xy*=1.+u*.34;
  q.xy+=.006*vec2(sin(phase+r.x*3.),cos(phase+r.y*3.));
  q+=flow.xyz;
- bool eye=flow.w<=-2.;
- float lum=eye?(-2.-flow.w):face.w;
- float wave=eye?0.:abs(flow.w);
- bool flash=!eye&&flow.w<0.;
- if(eye)dust=0.;
+ float lum=face.w;
+ float wave=abs(flow.w);
+
  float travel=fract(hash(id*.413)+t*(.135+.09*hash(id*1.4)));
  float camera=2.65-.52*exp(-pow(abs(p-.43)*4.,2.))+.07*sin(t*.52);
  if(dust>.5){
@@ -63,8 +61,7 @@ export function createGL(canvas,points,count,rig){
  q.xy*=lens;
  float shimmer=pow(max(0.,sin(id*131.19+t*5.2)),18.);
  float sparkle=step(.94,hash(id*.729))*shimmer*min(1.,wave*4.+mouse.w*.46);
- vec3 pulse=flash?vec3(.04,.69,1.8):vec3(1.7,.26,.025);
- tint=mix(vec3(.73,.88,1.),pulse,clamp(wave*2.7+sparkle,0.,1.));
+ tint=mix(vec3(.73,.88,1.),vec3(.31,.74,1.),min(1.,wave*2.));
  if(dust>.5)tint=vec3(.69,.85,1.);
  float defocus=clock.w*(smoothstep(.15,.7,abs(q.z-.12))*1.6+u*2.)+(mode==3.?u*9.:0.);
  float radius=screen.w*(.76+hash(id*.191)*.53)*(1.+.51*wave+.15*mouse.z)*clamp(lens,.52,15.);
@@ -75,10 +72,9 @@ export function createGL(canvas,points,count,rig){
  float shade=.68-.36*q.x+.22*q.z;
  light=(.025+pow(max(0.,lum),1.8))*shade*(1.+r.z*.86)*pow(radius/gl_PointSize,2.)*
  (smoothstep(.0,.18,p)*(.18+.82*k)+sweep*(mode==4.?1.4:.38)*smoothstep(0.,.2,p));
- light*=(1.03+wave*1.65+sparkle*6.)/(1.+dot(flow.xy,flow.xy)*44.+flow.z*3.);
- if(eye)light=lum*lum*1.35;
- if(flash)light+=.72;
- if(sparkle>.28||flash)gl_PointSize*=1.+sparkle*3.+(flash?.52:0.);
+ light*=(1.03+wave*.85+sparkle*1.6)/(1.+dot(flow.xy,flow.xy)*44.+flow.z*3.);
+
+ if(sparkle>.28)gl_PointSize*=1.+sparkle*.6;
  if(dust>.5)light=(.035+.16*face.w)*smoothstep(.0,.13,p)*show*(.65+.65*nearLight);
  }`)
  shader(g.FRAGMENT_SHADER,`
@@ -102,7 +98,7 @@ export function createGL(canvas,points,count,rig){
   const w=canvas.width,h=canvas.height,s=Math.min(w*1.41,h*1.19),size=Math.max(1.65,Math.min(5.6,s*.70/Math.sqrt(count)))
   const {data,x,y}=update(t,touch,bass,beat,w/s,h/s,view,p)
   g.uniform3f(cameraUniform,view?.yaw||0,view?.pitch||0,view?.mix||0)
-  g.bufferSubData(g.ARRAY_BUFFER,0,rig?rig(data,t,view):data)
+  g.bufferSubData(g.ARRAY_BUFFER,0,data)
   g.viewport(0,0,w,h);g.clear(g.COLOR_BUFFER_BIT)
   g.uniform4f(clock,t,p,mode,+optical);g.uniform4f(screen,w,h,s,size);g.uniform4f(mouse,x,y,bass,glint)
   g.uniform1f(gain,Math.min(4.3,2.3*s*s/count/size/size))

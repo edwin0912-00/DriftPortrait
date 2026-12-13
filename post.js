@@ -77,7 +77,7 @@ export function createPost(canvas) {
     uniform int uRectCount;
     uniform int uHasBlur;
     uniform int uGrain;
-    uniform vec3 uBase,uCold,uHot;
+    uniform vec3 uBase,uCold;
     uniform float uStrength;
     uniform float uTime;
     out vec4 outColor;
@@ -123,20 +123,15 @@ export function createPost(canvas) {
 
       float l=dot(color.rgb,vec3(.21,.72,.07));
       float blue=max(0.,color.b-color.r*1.52);
-      float pink=max(0.,color.r-color.g*1.04);
-      float contact=clamp((blue+pink)*1.6/(l+.09),0.,1.);
-      vec3 accent=mix(uCold,uHot,pink/(blue+pink+.0001));
-      vec3 silver=mix(uBase*1.25,vec3(1.),smoothstep(.48,1.,l)*.72)*l;
-      color.rgb=mix(silver,accent*max(color.r,max(color.g,color.b))*1.16,contact);
-      // Sparse streaks and a soft halo follow the bright wave particles.
+      float contact=clamp(blue*1.4/(l+.09),0.,1.);
+      vec3 tone=mix(uBase*1.25,uCold,smoothstep(.22,.96,l)*.58);
+      color.rgb=mix(tone,uCold,contact)*l;
       vec3 halo=vec3(0.);
       for(int i=0;i<8;i++){
         float angle=float(i)*.7853981634;
         vec2 axis=vec2(cos(angle),sin(angle));
         vec3 tap=texture(uSource,uv+axis*(i%2==0?3.:1.65)/uSize).rgb;
-        float warmth=max(0.,tap.r-tap.b*1.22);
-        float white=max(0.,tap.b-tap.r*1.7);
-        halo+=uHot*warmth+uCold*white;
+        halo+=uCold*max(0.,tap.b-tap.r*1.52);
       }
       color.rgb+=halo*.062;
       outColor = vec4(clamp(color.rgb, 0.0, 1.0), 1.0);
@@ -186,7 +181,7 @@ export function createPost(canvas) {
   ]);
   const compositeUniforms = uniforms(compositeProgram, [
     "uSource", "uBlur", "uCrop", "uSize", "uRects[0]", "uRectCount",
-    "uHasBlur", "uGrain", "uBase","uCold","uHot", "uStrength", "uTime",
+    "uHasBlur", "uGrain", "uBase","uCold", "uStrength", "uTime",
   ]);
 
   function texture() {
@@ -357,7 +352,7 @@ export function createPost(canvas) {
     const colors=options.colors||palettes[options.palette]||palettes.silver
     gl.uniform3fv(compositeUniforms.uBase,colors[0])
     gl.uniform3fv(compositeUniforms.uCold,colors[1])
-    gl.uniform3fv(compositeUniforms.uHot,colors[2])
+
     gl.uniform1f(compositeUniforms.uStrength, strength);
     const time = Number(options.t);
     gl.uniform1f(compositeUniforms.uTime, Number.isFinite(time) ? time : performance.now() / 1000);

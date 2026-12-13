@@ -1,3 +1,4 @@
+import {resonance} from './resonance.js'
 // One gesture model for both renderers. Position is in canvas NDC with Y up.
 export function contact(canvas,unlock){
  const state={x:0,y:0,held:false,hover:false,serial:0}
@@ -61,10 +62,10 @@ export function soundtrack(url){
 // Persistent per-particle offsets, velocity and light pulse. The portrait stays immutable.
 export function dynamics(points){
  const data=new Float32Array(points.length),velocity=new Float32Array(points.length)
- let prev=-1,serial=0,pressed=false,lastPulse=-2,flash=-10,ox=0,oy=0,tx=0,ty=0
- const waves=[]
+ let prev=-1,serial=0,pressed=false,lastPulse=-2,ox=0,oy=0,tx=0,ty=0
+ const field=resonance(points)
  return (t,touch={},bass=0,beat=false,aspectX=1,aspectY=1,view,p=1)=>{
-  if(t<prev){data.fill(0);velocity.fill(0);waves.length=0;lastPulse=-2;prev=-1}
+  if(t<prev){data.fill(0);velocity.fill(0);field.clear();lastPulse=-2;prev=-1}
   const dt=prev<0?1/60:Math.min(.04,Math.max(0,t-prev))
   prev=t
   const down=touch.held,press=touch.serial&&serial!==touch.serial
@@ -77,24 +78,22 @@ export function dynamics(points){
   const distance=camera*cy*cp/Math.max(.15,rz)
   const wx=camera*sy*cp+distance*(cy*x/camera-sy*(cp+sp*y/camera))
   const wy=camera*sp+distance*(cp*y/camera-sp)
-  if(press){serial=touch.serial;tx=wx;ty=wy;flash=t}
+  if(press){serial=touch.serial;tx=wx;ty=wy}
   const follow=1-Math.exp(-dt*20)
   tx+=(wx-tx)*follow;ty+=(wy-ty)*follow
   const force=down?1:touch.hover?.32:0
   const release=pressed&&!down
-  if(press||(release&&t-lastPulse>.38)||(down&&t-lastPulse>1.45)){
-   waves.unshift({x:tx,y:ty,time:t,power:release?.64:1});lastPulse=t
+  if(press){
+   field.seed(tx,ty,1);touch.onWave?.(1);lastPulse=t
+  }else if(release){
+   touch.onWave?.(.64)
   }else if(!down&&t-lastPulse>2.9&&(beat||t-lastPulse>4.6)){
-   waves.unshift({x:.26*Math.sin(t*.8),y:.27*Math.cos(t*.55),time:t,power:beat?.32:.21});lastPulse=t
+   const energy=beat?.32:.21
+   field.seed(.26*Math.sin(t*.8),.27*Math.cos(t*.55),energy)
+   touch.onWave?.(energy);lastPulse=t
   }
   pressed=down
-  waves.length=Math.min(4,waves.length)
-  while(waves.length&&t-waves.at(-1).time>2.95)waves.pop()
-  for(const w of waves){
-   const age=(t-w.time)/3
-   w.radius=.36*(1-(1-age)**1.55)
-   w.strength=w.power*(1-age)**1.55
-  }
+  field.step(dt)
   ox+=((force?touch.x:0)-ox)*(1-Math.exp(-dt*4))
   oy+=((force?touch.y:0)-oy)*(1-Math.exp(-dt*4))
   for(let i=0;i<points.length;i+=4){
@@ -109,23 +108,11 @@ export function dynamics(points){
    const vy=velocity[i+1]+dt*(magnet*(ry+orbit*rx)-stiffness*dy-damping*velocity[i+1])
    velocity[i]=vx;velocity[i+1]=vy
    data[i]=dx+dt*vx;data[i+1]=dy+dt*vy
-   let wave=0
-   for(let j=0;j<waves.length;j++){
-    const w=waves[j],a=px-w.x,b=py-w.y
-    const rr=a*a+b*b
-    if(rr>.18)continue
-    const d=Math.sqrt(rr)-w.radius
-    const band=Math.max(0,1-Math.abs(d)/.034)
-    const wake=Math.max(0,1-Math.abs(d+.075)/.062)
-    wave+=(band*band*(3-2*band)+.26*wake*wake)*w.strength
-   }
+   const wave=Math.min(1,field.light[field.index[i/4]])
    const vz=velocity[i+2]+dt*(3*pull+wave*3.4-14*data[i+2]-4.4*velocity[i+2])
    velocity[i+2]=vz;data[i+2]+=vz*dt
-   const glow=Math.min(1,wave+.16*pull+.012*bass)
-   const prior=Math.abs(data[i+3])
-   const pulse=prior+(glow-prior)*Math.min(1,dt*(glow>prior?28:5.2))
-   const star=t-flash<.12&&r2<.003
-   data[i+3]=star?-Math.max(.5,pulse):pulse
+   const glow=Math.min(1,wave+.07*pull)
+   data[i+3]+=(glow-data[i+3])*Math.min(1,dt*(glow>data[i+3]?24:8))
   }
   return {data,x:ox,y:oy}
  }

@@ -1,16 +1,16 @@
 const hex={
- silver:['#93abc5','#ffffff','#ff9938'],
- ice:['#b8d9ff','#449aff','#b5ffff'],
- amber:['#ffaf58','#fff0ad','#ff5828'],
- iris:['#b19bff','#22f1eb','#ac48ff'],
- jade:['#91dcca','#d9ff6c','#1cdcbf'],
- ember:['#ff8465','#ff3824','#ffc33d']
+ silver:['#82a6cf','#a1d6ff'],
+ ice:['#b8d9ff','#449aff'],
+ amber:['#ffaf58','#fff0ad'],
+ iris:['#b19bff','#22f1eb'],
+ jade:['#91dcca','#d9ff6c'],
+ ember:['#ff8465','#ff3824']
 }
 const rgb=s=>s.slice(1).match(/../g).map(v=>parseInt(v,16)/255)
 export const palettes=Object.fromEntries(Object.entries(hex).map(([k,v])=>[k,v.map(rgb)]))
 export function chooser(params,visible){
  const key=Object.hasOwn(hex,params.get('palette'))?params.get('palette'):'silver'
- const names=['base','cold','hot']
+ const names=['base','cold']
  const pick=hex[key].map((c,i)=>/^[a-f0-9]{6}$/i.test(params.get(names[i])||'')?'#'+params.get(names[i]):c)
  const values=pick.map(rgb)
  if(!visible)return values
@@ -31,7 +31,7 @@ export function chooser(params,visible){
  document.head.append(style);document.body.append(box)
  const fields=names.map((name,i)=>{
   const input=document.createElement('input')
-  input.type='color';input.value=pick[i];input.title=['Portrait','Wave A','Wave B'][i]
+  input.type='color';input.value=pick[i];input.title=['Portrait','Glow'][i]
   input.setAttribute('aria-label',input.title)
   input.oninput=()=>{values[i]=rgb(input.value);params.set(name,input.value.slice(1));save(null)}
   return input
