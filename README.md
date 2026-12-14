@@ -12,7 +12,7 @@ A browser instrument for portraits, motion and sound by [Edwin Novak](https://gi
 ![Audio](https://img.shields.io/badge/Audio-Web%20Audio-35584c?style=flat-square)
 ![Runtime](https://img.shields.io/badge/Runtime-Zero%20dependencies-41414b?style=flat-square)
 
-[Run it](#run-it) · [Particle motion](#particle-motion) · [Sound](#sound) · [Embed](#embed) · [Measurements](#measurements) · [Six studies](docs/use-cases.md)
+[Run it](#run-it) · [Control Room](#control-room) · [Particle motion](#particle-motion) · [Sound](#sound) · [Embed](#embed) · [Measurements](#measurements) · [Six studies](docs/use-cases.md)
 
 </div>
 
@@ -38,6 +38,17 @@ Open [the demo](http://127.0.0.1:8000/). Choose **Pearl** or **Mother**, or use 
 - On a phone, use HTTPS. Tap the portrait and grant motion access if prompted. Double tap to recenter.
 - Round swatches switch palettes. Two square controls edit the particle and glow colors independently.
 - **R** replays the entrance. **Escape** hides or restores the interface.
+
+## Control Room
+
+Open [Control Room V8.1](http://127.0.0.1:8000/editor/) on the same local server or choose **Control Room** in the demo. This is the original PartyCLIs WebGL2 editor adapted for Drift Portrait. It requires floating-point render targets. The demo and the editor have independent renderers.
+
+![Control Room with the Pearl sample and the particle settings panel](docs/control-room.jpg)
+
+- **Швидко** gives you the main controls. **Детально** opens searchable settings for motion, physics, focus, touch, color and rendering.
+- **Аудіо** lets you select a local track and route seven frequency bands to waves or motion. Press the music button to play it.
+- **Зберегти** and **Завантажити** store and recall a preset in this browser. **Експорт** and **Імпорт** exchange PartyCLIs V8 JSON files with all 80 settings, bands and routes. They contain no image or audio.
+- **Свій портрет** opens a local image. **Інший приклад** switches between the two sample portraits. The editor derives a curved depth surface from the image in memory. A fitted private mesh and soundtrack are not required.
 
 ## Particle motion
 
